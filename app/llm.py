@@ -13,6 +13,7 @@ CACHE_PATH = Path(__file__).resolve().parent.parent / "outputs" / "llm_cache.jso
 DEFAULT_BASE = "https://generativelanguage.googleapis.com/v1beta/openai/"
 DEFAULT_MODEL = "gemini-3.5-flash-lite"
 MAX_RETRIES = 4
+RETRYABLE = {429, 500, 502, 503, 504}
 
 
 def llm_enabled() -> bool:
@@ -56,8 +57,8 @@ def chat(messages: list[dict]) -> str | None:
         except httpx.HTTPError as exc:
             log.warning("LLM request error: %s", type(exc).__name__)
             return None
-        if r.status_code == 429:
-            log.warning("LLM 429 (attempt %d), backing off %.0fs", attempt + 1, delay)
+        if r.status_code in RETRYABLE:  # rate limit or transient server trouble
+            log.warning("LLM %d (attempt %d), backing off %.0fs", r.status_code, attempt + 1, delay)
             time.sleep(delay)
             delay *= 2
             continue
