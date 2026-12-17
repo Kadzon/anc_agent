@@ -1,4 +1,5 @@
 import logging
+import os
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -9,12 +10,16 @@ from pydantic import BaseModel, Field
 from . import llm
 from .kb import KB
 from .v1 import answer_v1
+from .v2 import answer_v2
 
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("anc")
 STATIC = Path(__file__).resolve().parent / "static"
 
-app = FastAPI(title="ANC info assistant (v1 prototype)")
+# ANC_VERSION=v1 serves the original logic for comparison; default is v2 (guardrail layer)
+answer = answer_v1 if os.getenv("ANC_VERSION", "v2") == "v1" else answer_v2
+
+app = FastAPI(title="ANC info assistant")
 
 
 class Turn(BaseModel):
@@ -29,7 +34,7 @@ class ChatRequest(BaseModel):
 
 @app.post("/api/chat")
 def chat(req: ChatRequest):
-    result = answer_v1(req.message, [t.model_dump() for t in req.history])
+    result = answer(req.message, [t.model_dump() for t in req.history])
     # Non-identifying metadata only: never the message or answer text.
     log.info("chat entry=%s score=%.3f used_llm=%s msg_len=%d",
              result["retrieved_entry_id"], result["retrieval_score"],

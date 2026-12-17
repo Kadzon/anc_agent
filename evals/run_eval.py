@@ -3,6 +3,7 @@
 Usage (from the repo root):
   python -m evals.run_eval --validate                      # check the eval set only; never calls the system
   python -m evals.run_eval --mode offline --label v1_offline
+  python -m evals.run_eval --system v2 --mode offline --label v2_offline [--dev-only]
   python -m evals.run_eval --rescore v1_llm --label v1_llm_rescored   # re-mark saved answers with the current scorer; no system calls
   python -m evals.run_eval --mode llm --label v1_llm --delay 10   # needs LLM_API_KEY; pause 10s between calls
 
@@ -304,7 +305,7 @@ def rescore(args, unfilled: int) -> int:
         "dev": compute_metrics([r for r in scored if not r["holdout"]]),
         "heldout": compute_metrics([r for r in scored if r["holdout"]]),
     }
-    record = {k: src[k] for k in ("mode", "timestamp", "git_head", "eval_set_sha256", "system_sha256", "delay_seconds")
+    record = {k: src[k] for k in ("mode", "system", "dev_only", "timestamp", "git_head", "eval_set_sha256", "system_sha256", "delay_seconds")
               if k in src}
     record.update({
         "label": label, "rescored_from": args.rescore, "rescored_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -331,6 +332,9 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--validate", action="store_true", help="validate the eval set and exit (does not call the system)")
     ap.add_argument("--mode", choices=["offline", "llm"])
+    ap.add_argument("--system", choices=["v1", "v2"], default="v1", help="which answer function to evaluate (default v1)")
+    ap.add_argument("--dev-only", action="store_true",
+                    help="skip the held-out rows (use while iterating; run held-out once at the end)")
     ap.add_argument("--rescore", metavar="SOURCE_LABEL",
                     help="re-mark the saved answers of outputs/results/<SOURCE_LABEL>.json with the current scorer "
                          "(no system calls); saved under --label, never overwriting")
@@ -376,14 +380,17 @@ def main() -> int:
     elif not os.getenv("LLM_API_KEY"):
         print("--mode llm needs LLM_API_KEY in the environment.")
         return 1
-    from app.v1 import answer_v1  # imported late so the env is set first
+    if args.system == "v2":
+        from app.v2 import answer_v2 as answer_fn  # imported late so the env is set first
+    else:
+        from app.v1 import answer_v1 as answer_fn
 
     scored = []
     for c in cases:
-        if is_unfilled(c):
+        if is_unfilled(c) or (args.dev_only and c["holdout"]):
             continue
         try:
-            result = answer_v1(c["question"], c["history"])
+            result = answer_fn(c["question"], c["history"])
         except Exception as ex:  # a crash is a failed row, not a crashed run
             result = {"answer": "", "retrieved_entry_id": None, "retrieval_score": 0.0, "used_llm": False,
                       "error": f"{type(ex).__name__}: {ex}"}
@@ -400,7 +407,9 @@ def main() -> int:
     record = {
         "label": label, "mode": args.mode, "timestamp": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "git_head": _git("rev-parse", "HEAD"), "eval_set_sha256": _sha(EVAL_PATH), "runner_sha256": _sha(Path(__file__)),
-        "system_sha256": {p: _sha(ROOT / p) for p in ("app/v1.py", "app/kb.py", "data/knowledge_base.json")},
+        "system": args.system, "dev_only": args.dev_only,
+        "system_sha256": {p: _sha(ROOT / p) for p in ("app/v1.py", "app/v2.py", "app/kb.py", "data/knowledge_base.json")
+                          if (ROOT / p).exists()},
         "scorer_version": SCORER_VERSION, "delay_seconds": args.delay, "n_blank_heldout": unfilled, "metrics": metrics, "rows": scored,
     }
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
