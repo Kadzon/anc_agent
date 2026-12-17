@@ -3,3 +3,4 @@ __pycache__/
 outputs/llm_cache.json
 outputs/server.log
 .venv/
+reflection_log.md
