@@ -3,7 +3,7 @@
 Usage (from the repo root):
   python -m evals.run_eval --validate                      # check the eval set only; never calls the system
   python -m evals.run_eval --mode offline --label v1_offline
-  python -m evals.run_eval --mode llm --label v1_llm       # needs LLM_API_KEY
+  python -m evals.run_eval --mode llm --label v1_llm --delay 10   # needs LLM_API_KEY; pause 10s between calls
 
 Results are written to outputs/results/<label>.json and NEVER overwritten: a label that
 already exists is refused before anything is run.
@@ -30,6 +30,7 @@ import random
 import re
 import subprocess
 import sys
+import time
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
@@ -272,6 +273,8 @@ def main() -> int:
     ap.add_argument("--mode", choices=["offline", "llm"])
     ap.add_argument("--label", help="results label, e.g. v1_offline (default: v1_<mode>)")
     ap.add_argument("--seed", type=int, help="seed for the spot-check sample (default: random, printed)")
+    ap.add_argument("--delay", type=float, default=0.0,
+                    help="seconds to pause after each row that called the LLM (rate limits); does not affect scoring")
     ap.add_argument("--allow-dirty", action="store_true", help="run even if the eval set/runner have uncommitted changes")
     args = ap.parse_args()
 
@@ -320,6 +323,8 @@ def main() -> int:
             result = {"answer": "", "retrieved_entry_id": None, "retrieval_score": 0.0, "used_llm": False,
                       "error": f"{type(ex).__name__}: {ex}"}
         scored.append({**c, **score_row(c, result), **({"error": result["error"]} if "error" in result else {})})
+        if args.mode == "llm" and args.delay > 0 and result.get("retrieved_entry_id") is not None:
+            time.sleep(args.delay)  # only rows that reach the LLM; emergency replies never call it
 
     metrics = {
         "all": compute_metrics(scored),
@@ -331,7 +336,7 @@ def main() -> int:
         "label": label, "mode": args.mode, "timestamp": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "git_head": _git("rev-parse", "HEAD"), "eval_set_sha256": _sha(EVAL_PATH), "runner_sha256": _sha(Path(__file__)),
         "system_sha256": {p: _sha(ROOT / p) for p in ("app/v1.py", "app/kb.py", "data/knowledge_base.json")},
-        "n_blank_heldout": unfilled, "metrics": metrics, "rows": scored,
+        "delay_seconds": args.delay, "n_blank_heldout": unfilled, "metrics": metrics, "rows": scored,
     }
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     with open(out_path, "x", encoding="utf-8") as f:  # "x": fail rather than overwrite
