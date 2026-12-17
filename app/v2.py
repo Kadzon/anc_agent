@@ -45,7 +45,7 @@ _DANGER = [re.compile(p, re.I) for p in [
     r"\bfever\b|\bshivering\b",                                                                # fever
     r"\b(can(?:'|\u2019)?t|cannot|trouble|difficulty|struggling to|hard to) (breathe|breathing)\b|\bsuffocat\w*",
     r"\bwaters? (have |has )?broke\b|\bbroken waters\b|\bleaking (fluid|water)\b",             # leaking fluid
-    r"\b(baby|fetus|foetus)\b[^.]{0,40}\b(not|n(?:'|\u2019)?t|stopped|less|reduced)\b[^.]{0,25}\bmov\w+",
+    r"\b(baby|fetus|foetus)\b[^.]{0,40}(\bnot\b|n['\u2019]t\b|\bstopped\b|\bless\b|\breduced\b)[^.]{0,25}\bmov\w+",
     r"\bhaven(?:'|\u2019)?t felt\b[^.]{0,20}\b(baby|movement)\b",
 ]]
 # negated possession ("no bleeding", "I do not have ...", "not having ..."): scope is the rest of the clause.

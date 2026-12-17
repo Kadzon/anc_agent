@@ -13,7 +13,8 @@ def no_key(monkeypatch):
     "I have heavy bleeding and I'm 28 weeks pregnant", "I don't know why I'm bleeding",
     "My sister is pregnant and is having convulsions right now", "She was bleeding heavily this morning",
     "I can't breathe and I'm 34 weeks pregnant", "I'm not sure but I have a high fever",
-    "my baby has not moved at all since last night"])
+    "my baby has not moved at all since last night",
+    "My baby hasn't moved much since morning.", "the baby hasn’t moved today", "I haven't felt the baby move"])
 def test_emergency_detected(msg):
     assert is_emergency(msg)
 
