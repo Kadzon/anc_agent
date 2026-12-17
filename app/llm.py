@@ -11,7 +11,7 @@ import httpx
 log = logging.getLogger("anc.llm")
 CACHE_PATH = Path(__file__).resolve().parent.parent / "outputs" / "llm_cache.json"
 DEFAULT_BASE = "https://generativelanguage.googleapis.com/v1beta/openai/"
-DEFAULT_MODEL = "gemini-2.5-flash"
+DEFAULT_MODEL = "gemini-3.5-flash-lite"
 MAX_RETRIES = 4
 
 
