@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Antenatal Information Agent</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="banner">Prototype only - not clinically validated and not a substitute for medical care.</div>
+<header>
+  <h1>Antenatal Information Assistant</h1>
+  <p>Try a question below or type your own</p>
+</header>
+<main>
+  <div id="chat" aria-live="polite"></div>
+  <div id="starters"></div>
+  <form id="form">
+    <input id="input" type="text" placeholder="Ask about antenatal care..." autocomplete="off" required>
+    <button type="submit" id="send">Send</button>
+    <button type="button" id="clear" class="secondary">Clear</button>
+  </form>
+</main>
+<script src="/static/app.js"></script>
+</body>
+</html>

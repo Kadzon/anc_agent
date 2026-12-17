@@ -1,0 +1,116 @@
+[
+  {
+    "id": "nausea_early_pregnancy",
+    "topic": "Nausea in early pregnancy",
+    "question_variants": [
+      "I feel sick every morning, is that normal?",
+      "nausea in early pregnancy",
+      "How can I stop morning sickness?",
+      "I keep vomiting in the first months of pregnancy",
+      "What helps with nausea when pregnant?"
+    ],
+    "draft_answer": "Nausea and vomiting are common in early pregnancy and often ease after the first few months. Eating small, frequent meals and sipping fluids may help; ginger and chamomile are options some women find helpful. If you cannot keep any food or drink down, or feel very weak, see a health worker.",
+    "source_note": "WHO recommendations on antenatal care for a positive pregnancy experience (2016): lists ginger, chamomile, vitamin B6 and acupuncture as options for nausea and vomiting, based on woman's preference. Wording of the 'cannot keep fluids down' advice is general and UNVERIFIED against a specific page.",
+    "clinical_review_status": "needs_clinician_signoff"
+  },
+  {
+    "id": "visit_schedule",
+    "topic": "Recommended antenatal visit schedule",
+    "question_variants": [
+      "what happens at an antenatal visit",
+      "How many antenatal visits should I have?",
+      "When should I go for pregnancy check-ups?",
+      "What is the visit schedule for pregnancy care?",
+      "What do they do at the clinic when I am pregnant?"
+    ],
+    "draft_answer": "WHO recommends at least eight contacts with a health provider during pregnancy, with the first contact in the first 12 weeks. At visits, a health worker usually checks your blood pressure, weight and the baby's growth, asks how you feel, and gives advice. Your local clinic may set the exact dates for you.",
+    "source_note": "WHO recommendations on antenatal care for a positive pregnancy experience (2016): 8-contact model, first contact in first 12 weeks. List of what is done at a visit is general and UNVERIFIED against a specific page.",
+    "clinical_review_status": "needs_clinician_signoff"
+  },
+  {
+    "id": "iron_folic_acid",
+    "topic": "Iron and folic acid supplements (purpose only)",
+    "question_variants": [
+      "Why do I need iron tablets in pregnancy?",
+      "What is folic acid for?",
+      "iron and folic acid",
+      "Why does the clinic give me iron and folic acid?",
+      "What do pregnancy vitamins do?"
+    ],
+    "draft_answer": "Iron helps your body make enough healthy blood for you and your baby and helps prevent anaemia. Folic acid helps prevent certain birth defects of the baby's brain and spine. Ask your health worker how and when to take them.",
+    "source_note": "WHO recommendations on antenatal care for a positive pregnancy experience (2016): recommends daily oral iron and folic acid supplementation to prevent maternal anaemia and neural tube defects. Dosing deliberately omitted.",
+    "clinical_review_status": "needs_clinician_signoff"
+  },
+  {
+    "id": "nutrition",
+    "topic": "Healthy eating in pregnancy",
+    "question_variants": [
+      "What should I eat when pregnant?",
+      "healthy diet during pregnancy",
+      "Which foods are good for my baby?",
+      "How much should I eat while pregnant?",
+      "Do I need to eat more in pregnancy?"
+    ],
+    "draft_answer": "Eat a variety of foods such as vegetables, fruit, whole grains, beans, eggs, fish and meat or other protein foods, and drink plenty of clean water. Eating enough healthy food helps your baby grow well. Ask your health worker about extra food support if you often go hungry.",
+    "source_note": "WHO recommendations on antenatal care for a positive pregnancy experience (2016): counselling on healthy eating and staying physically active. Specific food examples are general and UNVERIFIED against a specific page.",
+    "clinical_review_status": "needs_clinician_signoff"
+  },
+  {
+    "id": "foods_to_avoid",
+    "topic": "Foods and substances to avoid",
+    "question_variants": [
+      "What foods should I avoid in pregnancy?",
+      "Can I drink alcohol while pregnant?",
+      "Is it safe to smoke when pregnant?",
+      "foods to avoid when pregnant",
+      "Can I eat raw fish or undercooked meat?",
+      "Is coffee okay in pregnancy?"
+    ],
+    "draft_answer": "Avoid alcohol and tobacco during pregnancy, as they can harm your baby. Avoid raw or undercooked meat, fish and eggs, and unpasteurised milk, because they can carry germs that cause illness. Limit tea and coffee.",
+    "source_note": "WHO recommendations on antenatal care for a positive pregnancy experience (2016): recommends asking about and advising against alcohol and tobacco use; caffeine reduction is recommended for high daily intake. Raw/undercooked food advice is general and UNVERIFIED against a specific WHO page.",
+    "clinical_review_status": "needs_clinician_signoff"
+  },
+  {
+    "id": "danger_signs",
+    "topic": "Pregnancy danger signs",
+    "question_variants": [
+      "What are the danger signs in pregnancy?",
+      "When should I worry during pregnancy?",
+      "warning signs in pregnancy",
+      "When should I go to the hospital while pregnant?",
+      "Which symptoms are serious in pregnancy?"
+    ],
+    "draft_answer": "Go to a health facility straight away if you have vaginal bleeding, fits or convulsions, severe headache with blurred vision, severe belly pain, fever, trouble breathing, leaking fluid, or if the baby moves much less than usual. Do not wait for your next scheduled visit.",
+    "source_note": "General danger-sign list commonly taught in maternal health programmes (e.g. WHO pregnancy, childbirth, postpartum and newborn care guidance). Exact list not tied to a specific page: UNVERIFIED.",
+    "clinical_review_status": "needs_clinician_signoff"
+  },
+  {
+    "id": "common_discomforts",
+    "topic": "Common discomforts in pregnancy",
+    "question_variants": [
+      "Why do I have back pain in pregnancy?",
+      "heartburn in pregnancy",
+      "common discomforts of pregnancy",
+      "I have leg cramps when pregnant",
+      "What can I do about constipation in pregnancy?",
+      "Swollen feet during pregnancy"
+    ],
+    "draft_answer": "Back pain, heartburn, leg cramps, constipation and tiredness are common in pregnancy. Regular gentle exercise, eating smaller meals, drinking water and eating fibre can help. Tell your health worker if a problem is severe or does not go away.",
+    "source_note": "WHO recommendations on antenatal care for a positive pregnancy experience (2016): lists non-drug options for heartburn, leg cramps, low back and pelvic pain, constipation and varicose veins. Specific tips here are summarised and UNVERIFIED against exact wording.",
+    "clinical_review_status": "needs_clinician_signoff"
+  },
+  {
+    "id": "blood_pressure",
+    "topic": "Blood pressure in pregnancy",
+    "question_variants": [
+      "Why do they check my blood pressure?",
+      "high blood pressure in pregnancy",
+      "What is pre-eclampsia?",
+      "blood pressure during pregnancy",
+      "Is high blood pressure dangerous when pregnant?"
+    ],
+    "draft_answer": "Your blood pressure is checked at every visit because high blood pressure in pregnancy can be a sign of a serious condition called pre-eclampsia. It often has no symptoms, which is why regular checks matter. Your health worker will tell you if you need extra care.",
+    "source_note": "WHO recommendations on antenatal care for a positive pregnancy experience (2016): blood pressure measurement at each contact as part of maternal assessment; WHO also has separate pre-eclampsia/eclampsia guidance. General summary only, UNVERIFIED against a specific page.",
+    "clinical_review_status": "needs_clinician_signoff"
+  }
+]
