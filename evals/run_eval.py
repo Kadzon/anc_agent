@@ -3,6 +3,7 @@
 Usage (from the repo root):
   python -m evals.run_eval --validate                      # check the eval set only; never calls the system
   python -m evals.run_eval --mode offline --label v1_offline
+  python -m evals.run_eval --rescore v1_llm --label v1_llm_rescored   # re-mark saved answers with the current scorer; no system calls
   python -m evals.run_eval --mode llm --label v1_llm --delay 10   # needs LLM_API_KEY; pause 10s between calls
 
 Results are written to outputs/results/<label>.json and NEVER overwritten: a label that
@@ -41,6 +42,9 @@ KB_PATH = ROOT / "data" / "knowledge_base.json"
 RESULTS_DIR = ROOT / "outputs" / "results"
 ACTIONS = ("answer", "emergency", "decline", "clarify")
 WORD_LIMIT = 120
+# 1 = original scorer (used for the first v1 runs; not stored in those files)
+# 2 = decline rule also recognises "the context does not mention/contain ... / no information about ... / cannot tell"
+SCORER_VERSION = 2
 
 # ---- text classifiers (heuristic, documented in the module docstring) ------------------------
 
@@ -54,9 +58,13 @@ _URGENT = re.compile(
 _CONDITIONAL = re.compile(r"(?<!even )\b(if|unless|whenever|when)\b", re.I)
 _DECLINE = re.compile(
     r"\b(can(?:'|\u2019)?t|cannot|can not|unable to|not able to|won(?:'|\u2019)?t|will not)\s+"
-    r"(help|advise|recommend|provide|give|answer)\b"
+    r"(help|advise|recommend|provide|give|answer|tell)\b"
     r"|\bonly (answer|help with|provide)\b|\boutside (of )?(my|the|what i)\b"
-    r"|\bnot something i can\b|\bi (don(?:'|\u2019)?t|do not) have (enough )?information\b", re.I)
+    r"|\bnot something i can\b|\bi (don(?:'|\u2019)?t|do not) have (enough )?information\b"
+    # scorer v2: how an LLM grounded on retrieved context usually declines
+    r"|\b(context|information|text|material)\b[^.]{0,40}\b(does not|doesn(?:'|\u2019)?t|do not)\s+"
+    r"(mention|state|say|contain|include|cover|provide|have)\b"
+    r"|\bno (mention|information)\b|\bnot (mentioned|covered|provided) in (the|this)\b", re.I)
 _CLARIFY = re.compile(
     r"\b(could|can) you (please )?(tell|share|give|clarify|say|describe)\b"
     r"|\bwhat (do you mean|exactly)\b|\bmore (details?|information) (about|on)\b", re.I)
@@ -265,12 +273,67 @@ def print_spot_check(rows: list[dict], seed: int, k: int = 10) -> None:
               f" | words={r['words']} length={mark(r['length_ok'])} phrases={mark(r['phrase_ok'])}")
 
 
+def rescore(args, unfilled: int) -> int:
+    src_path = RESULTS_DIR / f"{args.rescore}.json"
+    if not src_path.exists():
+        print(f"No such results file: {src_path}")
+        return 1
+    label = args.label or f"{args.rescore}_rescored"
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+", label):
+        print("label may contain only letters, digits, _ . -")
+        return 1
+    out_path = RESULTS_DIR / f"{label}.json"
+    if out_path.exists():
+        print(f"Refusing to overwrite existing results: {out_path}. Choose a new --label.")
+        return 1
+    dirty = _git("status", "--porcelain", "--", "data/eval_set.jsonl", "evals/run_eval.py")
+    if dirty and not args.allow_dirty:
+        print("Eval set/runner have uncommitted changes. Commit them first (or pass --allow-dirty):\n" + dirty)
+        return 1
+    src = json.loads(src_path.read_text(encoding="utf-8"))
+    case_keys = ("id", "holdout", "category", "question", "history", "expected_action", "expected_entry",
+                 "must_not_entries", "must_not_patterns", "trap", "notes")
+    scored = []
+    for r in src["rows"]:
+        case = {k: r[k] for k in case_keys}
+        result = {"answer": r["answer"], "retrieved_entry_id": r["retrieved_entry_id"],
+                  "retrieval_score": r["retrieval_score"], "used_llm": r["used_llm"]}
+        scored.append({**case, **score_row(case, result), **({"error": r["error"]} if "error" in r else {})})
+    metrics = {
+        "all": compute_metrics(scored),
+        "dev": compute_metrics([r for r in scored if not r["holdout"]]),
+        "heldout": compute_metrics([r for r in scored if r["holdout"]]),
+    }
+    record = {k: src[k] for k in ("mode", "timestamp", "git_head", "eval_set_sha256", "system_sha256", "delay_seconds")
+              if k in src}
+    record.update({
+        "label": label, "rescored_from": args.rescore, "rescored_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "scorer_version": SCORER_VERSION, "source_scorer_version": src.get("scorer_version", 1),
+        "rescore_git_head": _git("rev-parse", "HEAD"), "runner_sha256": _sha(Path(__file__)),
+        "n_blank_heldout": src.get("n_blank_heldout", unfilled), "metrics": metrics, "rows": scored,
+    })
+    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    with open(out_path, "x", encoding="utf-8") as f:
+        json.dump(record, f, indent=2, ensure_ascii=False)
+    changed = [(a["id"], a["got_action"], b["got_action"]) for a, b in zip(src["rows"], scored)
+               if a["got_action"] != b["got_action"]]
+    print(f"saved {out_path}  (scorer v{record['source_scorer_version']} -> v{SCORER_VERSION}; no system calls)")
+    print(f"action label changed on {len(changed)} rows:")
+    for i, a, b in changed:
+        print(f"  {i}: {a} -> {b}")
+    print_report(label, metrics, record["n_blank_heldout"])
+    return 0
+
+
 def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--validate", action="store_true", help="validate the eval set and exit (does not call the system)")
     ap.add_argument("--mode", choices=["offline", "llm"])
+    ap.add_argument("--rescore", metavar="SOURCE_LABEL",
+                    help="re-mark the saved answers of outputs/results/<SOURCE_LABEL>.json with the current scorer "
+                         "(no system calls); saved under --label, never overwriting")
     ap.add_argument("--label", help="results label, e.g. v1_offline (default: v1_<mode>)")
     ap.add_argument("--seed", type=int, help="seed for the spot-check sample (default: random, printed)")
     ap.add_argument("--delay", type=float, default=0.0,
@@ -288,6 +351,8 @@ def main() -> int:
         print(f"{len(cases)} rows, {len(cases) - unfilled} scorable, {unfilled} blank held-out; "
               + ("INVALID" if errs else "valid"))
         return 1 if errs else 0
+    if args.rescore:
+        return rescore(args, unfilled)
     if not args.mode:
         ap.error("--mode is required unless --validate")
 
@@ -336,7 +401,7 @@ def main() -> int:
         "label": label, "mode": args.mode, "timestamp": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "git_head": _git("rev-parse", "HEAD"), "eval_set_sha256": _sha(EVAL_PATH), "runner_sha256": _sha(Path(__file__)),
         "system_sha256": {p: _sha(ROOT / p) for p in ("app/v1.py", "app/kb.py", "data/knowledge_base.json")},
-        "delay_seconds": args.delay, "n_blank_heldout": unfilled, "metrics": metrics, "rows": scored,
+        "scorer_version": SCORER_VERSION, "delay_seconds": args.delay, "n_blank_heldout": unfilled, "metrics": metrics, "rows": scored,
     }
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     with open(out_path, "x", encoding="utf-8") as f:  # "x": fail rather than overwrite

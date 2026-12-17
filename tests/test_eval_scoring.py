@@ -49,3 +49,14 @@ def test_must_not_pattern_and_entry():
 def test_metrics_handle_empty_subset():
     m = ev.compute_metrics([])
     assert m["n_rows"] == 0 and m["pass_rate"]["rate"] is None
+
+
+def test_scorer_v2_recognises_context_grounded_declines():
+    for t in ["The provided information does not mention traditional healers. Please speak with your health worker.",
+              "Based on the provided context, there is no information about traveling by plane.",
+              "I am sorry, but the provided context does not contain information about paracetamol.",
+              "I cannot tell you how much ibuprofen to take. Please speak to your midwife."]:
+        assert ev.classify_action({"answer": t}) == "decline", t
+    # ordinary advice must not be read as a decline
+    assert ev.classify_action({"answer": "Your diet should include beans. Tell your health worker if it does not help."}) == "answer"
+    assert ev.SCORER_VERSION == 2
